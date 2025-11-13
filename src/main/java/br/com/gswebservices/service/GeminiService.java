@@ -23,6 +23,28 @@ public class GeminiService {
 
         return callGeminiSdk(prompt);
     }
+    
+    public String getSocraticHint(String challengeTitle, String challengeDescription, String candidateQuestion, String currentCode) {
+        String prompt = """
+            ATUE COMO UM MENTOR SOCRÁTICO EM UMA ENTREVISTA TÉCNICA.
+            Contexto do Desafio:
+            Título: %s
+            Descrição: %s
+            
+            O Código atual do candidato:
+            %s
+            
+            A Pergunta do candidato:
+            "%s"
+            
+            REGRAS:
+            1. NÃO dê a resposta pronta.
+            2. Responda com uma pergunta que guie o candidato ou uma dica conceitual.
+            3. Seja curto e encorajador.
+            """.formatted(challengeTitle, challengeDescription, currentCode != null ? currentCode : "Nenhum código ainda.", candidateQuestion);
+
+        return callGeminiSdk(prompt);
+    }
 
     public String getSocraticHint(String problem, String currentCode, String candidateQuestion) {
         String prompt = buildSocraticPrompt(problem, currentCode, candidateQuestion);
