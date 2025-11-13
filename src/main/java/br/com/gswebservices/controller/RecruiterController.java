@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import br.com.gswebservices.dto.recruiter.ReportResponseDTO;
 
 @RestController
 @RequestMapping("/api/recruiter")
@@ -27,5 +28,10 @@ public class RecruiterController {
     ) {
         SessionResponseDTO response = recruiterService.createAndAssignChallenge(request, recruiter);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    @GetMapping("/session/{sessionId}/report")
+    @PreAuthorize("hasRole('ROLE_RECRUITER')")
+    public ResponseEntity<ReportResponseDTO> getSessionReport(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(recruiterService.getSessionReport(sessionId));
     }
 }

@@ -15,6 +15,10 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import br.com.gswebservices.dto.recruiter.ReportResponseDTO;
+import br.com.gswebservices.repository.HintLogRepository;
+import br.com.gswebservices.entity.HintLog;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +29,17 @@ public class RecruiterService {
     private final ChallengeRepository challengeRepository;
     private final InterviewSessionRepository interviewSessionRepository;
     private final ObjectMapper objectMapper;
+    private final HintLogRepository hintLogRepository; 
+
+    @Transactional(readOnly = true)
+    public ReportResponseDTO getSessionReport(Long sessionId) {
+        InterviewSession session = interviewSessionRepository.findById(sessionId)
+                .orElseThrow(() -> new EntityNotFoundException("Sessão não encontrada"));
+
+        List<HintLog> logs = hintLogRepository.findBySessionIdOrderByTimestampAsc(sessionId);
+
+        return new ReportResponseDTO(session, logs);
+    }
 
     @Transactional
     public SessionResponseDTO createAndAssignChallenge(ChallengeCreateRequestDTO dto, User recruiter) {
