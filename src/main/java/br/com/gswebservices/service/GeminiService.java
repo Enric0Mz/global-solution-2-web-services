@@ -1,57 +1,55 @@
 package br.com.gswebservices.service;
 
-import br.com.gswebservices.dto.gemini.GeminiRequestDTO;
-import br.com.gswebservices.dto.gemini.GeminiResponseDTO;
-import lombok.RequiredArgsConstructor;
+import com.google.genai.Client;
+import com.google.genai.types.GenerateContentResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 @Service
-@RequiredArgsConstructor
 public class GeminiService {
-
-    private final RestTemplate restTemplate;
 
     @Value("${gemini.api.key}")
     private String apiKey;
 
-    @Value("${gemini.api.url}")
-    private String apiUrl;
+    // Modelo estável e rápido
+    private static final String GEMINI_MODEL = "gemini-2.5-flash";
 
     public String generateChallenge(String jobDescription, String candidateResume) {
         String prompt = "Você é um recrutador técnico sênior. Crie um desafio de live coding " +
                         "baseado nesta vaga: [" + jobDescription + "] e neste currículo: [" +
-                        candidateResume + "]. Retorne apenas o desafio em formato JSON " +
+                        candidateResume + "]. Retorne APENAS o desafio em formato JSON " +
+                        "sem formatação markdown (sem ```json ... ```), apenas o objeto cru: " +
                         "{ \"titulo\": \"...\", \"descricao\": \"...\" }";
 
-        return callGeminiApi(prompt);
+        return callGeminiSdk(prompt);
     }
 
     public String getSocraticHint(String problem, String currentCode, String candidateQuestion) {
         String prompt = buildSocraticPrompt(problem, currentCode, candidateQuestion);
-        return callGeminiApi(prompt);
+        return callGeminiSdk(prompt);
     }
 
-    private String callGeminiApi(String prompt) {
-        String fullUrl = apiUrl + "?key=" + apiKey;
-        
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
+    private String callGeminiSdk(String prompt) {
+        try {
+            // Instancia o Client oficial passando a API Key
+            Client client = Client.builder()
+                    .apiKey(apiKey)
+                    .build();
 
-        GeminiRequestDTO requestBody = GeminiRequestDTO.fromText(prompt);
-        HttpEntity<GeminiRequestDTO> entity = new HttpEntity<>(requestBody, headers);
+            // Faz a chamada direta usando o modelo escolhido
+            GenerateContentResponse response = client.models.generateContent(
+                    GEMINI_MODEL,
+                    prompt,
+                    null
+            );
 
-        GeminiResponseDTO response = restTemplate.postForObject(fullUrl, entity, GeminiResponseDTO.class);
+            // Retorna o texto da resposta
+            return response.text();
 
-        if (response == null) {
-            throw new RuntimeException("Falha na chamada da API do Gemini: resposta nula.");
+        } catch (Exception e) {
+            // O GlobalExceptionHandler irá capturar esta RuntimeException
+            throw new RuntimeException("Erro ao comunicar com o Google Gemini SDK: " + e.getMessage(), e);
         }
-        
-        return response.extractText();
     }
 
     private String buildSocraticPrompt(String problem, String currentCode, String candidateQuestion) {
